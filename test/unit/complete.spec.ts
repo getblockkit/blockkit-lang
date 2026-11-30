@@ -7,25 +7,14 @@ describe('complete', () => {
 		const completion = complete('give {', 6, VARIABLES)
 
 		expect(completion).toMatchObject({ start: 5, end: 6, query: '' })
-		expect(completion?.variables).toHaveLength(VARIABLES.length)
+		expect(completion?.paths).toHaveLength(VARIABLES.length)
 	})
 
 	it('filters by what is typed, matches at the start first', () => {
 		const completion = complete('give { ran }', 10, VARIABLES)
 
 		expect(completion?.end).toBe(12)
-		expect(
-			completion?.variables.map((variable) => {
-				return variable.path
-			}),
-		).toEqual(['player.rank'])
-	})
-
-	it("gives back the caller's own fields on each variable", () => {
-		const variables = [{ path: 'player.rank', label: 'Rank', type: 'single_line_text' }]
-		const completion = complete('give { ran', 10, variables)
-
-		expect(completion?.variables[0]?.type).toBe('single_line_text')
+		expect(completion?.paths).toEqual(['player.rank'])
 	})
 
 	it('stays closed in NBT, JSON and after a closed placeholder', () => {
@@ -37,12 +26,12 @@ describe('complete', () => {
 	it('replaces the whole placeholder with the one picked', () => {
 		const source = 'give { pla } diamond'
 		const completion = complete(source, 10, VARIABLES)
-		const variable = completion?.variables[0]
-		if (!(completion && variable)) {
+		const path = completion?.paths[0]
+		if (!(completion && path)) {
 			throw new Error('Expected a completion')
 		}
 
-		expect(applyCompletion(source, completion, variable)).toEqual({
+		expect(applyCompletion(source, completion, path)).toEqual({
 			source: 'give { player.minecraft_name } diamond',
 			cursor: 30,
 		})

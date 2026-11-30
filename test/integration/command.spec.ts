@@ -6,14 +6,14 @@ describe('writing a command, then running it', () => {
 	it('completes a placeholder that checks clean and renders', () => {
 		const typed = 'lp user {'
 		const completion = complete(typed, typed.length, VARIABLES)
-		const variable = completion?.variables.find((candidate) => {
-			return candidate.path === 'player.minecraft_name'
+		const path = completion?.paths.find((candidate) => {
+			return candidate === 'player.minecraft_name'
 		})
-		if (!(completion && variable)) {
+		if (!(completion && path)) {
 			throw new Error('Expected a completion for player.minecraft_name')
 		}
 
-		const { source } = applyCompletion(typed, completion, variable)
+		const { source } = applyCompletion(typed, completion, path)
 		const command = `${source} parent add vip`
 
 		expect(check(command, VARIABLES)).toEqual([])
@@ -26,13 +26,13 @@ describe('writing a command, then running it', () => {
 	it('accepts and renders every variable it is given', () => {
 		const variables = VARIABLES
 		const command = variables
-			.map((variable) => {
-				return `{ ${variable.path} }`
+			.map((path) => {
+				return `{ ${path} }`
 			})
 			.join(' ')
 		const values = Object.fromEntries(
-			variables.map((variable) => {
-				return [variable.path, 'x']
+			variables.map((path) => {
+				return [path, 'x']
 			}),
 		)
 

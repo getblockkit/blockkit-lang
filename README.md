@@ -74,26 +74,13 @@ import { check, complete, highlight, render } from '@getblockkit/lang'
 
 These functions take what your commands can use. The language ships none of it, so you build it from your own data, such as a shop's metafield definitions.
 
-`variables` lists the paths that exist:
+`variables` is the list of paths that exist:
 
 ```ts
-import type { Variable } from '@getblockkit/lang'
-
-const variables: Variable[] = [
-  { path: 'player.minecraft_name', label: 'Minecraft name' },
-  { path: 'order.id',              label: 'Order ID' },
-  { path: 'product.days',          label: 'Days' },
-]
+const variables = ['player.minecraft_name', 'player.minecraft_uuid', 'order.id', 'product.days']
 ```
 
-Add any fields of your own, such as a type to show beside each suggestion. `complete` is generic over your variable type, so `completion.variables` comes back with them:
-
-```ts
-type ShopVariable = Variable & { type: string }
-
-const completion = complete<ShopVariable>(source, cursor, shopVariables)
-completion?.variables[0].type
-```
+Anything you show about a variable, such as a label or a type beside each suggestion, stays on your side, keyed by its path.
 
 ### Highlighting
 
@@ -127,24 +114,21 @@ check('say { stuff.x }', variables)
 
 ### Completions
 
-`complete` tells an editor what to suggest while the cursor is inside a placeholder being typed, such as right after a `{` or within `{ player.mi`. Variables whose path starts with what's typed come first, then those that only contain it.
+`complete` tells an editor what to suggest while the cursor is inside a placeholder being typed, such as right after a `{` or within `{ player.mi`. Paths that start with what's typed, or whose handle does, come first, then those that only contain it.
 
 ```ts
 const source = 'lp user { player.mi'
 const completion = complete(source, source.length, variables)
 // {
 //   start: 8, end: 19, query: 'player.mi',
-//   variables: [
-//     { path: 'player.minecraft_name', ... },
-//     { path: 'player.minecraft_uuid', ... },
-//   ],
+//   paths: ['player.minecraft_name', 'player.minecraft_uuid'],
 // }
 ```
 
-It returns `null` when the cursor isn't in a placeholder or nothing matches. When the user picks a variable, `applyCompletion` replaces the whole placeholder, including any `}` already after the cursor, and returns where the cursor should go:
+It returns `null` when the cursor isn't in a placeholder or nothing matches. When the user picks a path, `applyCompletion` replaces the whole placeholder, including any `}` already after the cursor, and returns where the cursor should go:
 
 ```ts
-applyCompletion(source, completion, completion.variables[0])
+applyCompletion(source, completion, completion.paths[0])
 // { source: 'lp user { player.minecraft_name }', cursor: 33 }
 ```
 
@@ -196,13 +180,13 @@ Placeholder tokens also have `path` and `error`, exactly one of which is set. Si
 | `tokenize(source)` | `Token[]` | Cuts a command into tokens that cover every character |
 | `highlight(source, variables?)` | `HighlightSpan[]` | Spans to colour, with unknown placeholders marked `invalid` |
 | `check(source, variables)` | `Diagnostic[]` | Problems with placeholders, to validate a command on save |
-| `complete(source, cursor, variables)` | `Completion \| null` | Variables to suggest at the cursor, and the range a pick replaces |
-| `applyCompletion(source, completion, variable)` | `{ source, cursor }` | The source with a picked completion inserted |
+| `complete(source, cursor, variables)` | `Completion \| null` | Paths to suggest at the cursor, and the range a pick replaces |
+| `applyCompletion(source, completion, path)` | `{ source, cursor }` | The source with a picked completion inserted |
 | `render(source, values)` | `RenderResult` | The command with placeholders filled in, or why it can't be |
 
 ### Types
 
-`Variable`, `Token`, `TokenKind`, `TextToken`, `PlaceholderToken`, `HighlightSpan`, `Diagnostic`, `Completion`, `RenderValues` and `RenderResult` are all exported. `StringReader`, the cursor-based reader the lexer uses, is exported too.
+`Token`, `TokenKind`, `TextToken`, `PlaceholderToken`, `HighlightSpan`, `Diagnostic`, `Completion`, `RenderValues` and `RenderResult` are all exported. `StringReader`, the cursor-based reader the lexer uses, is exported too.
 
 ## Development
 

@@ -1,5 +1,4 @@
 import { type PlaceholderToken, type Token, tokenize } from './lexer'
-import type { Variable } from './variables'
 
 /** A problem with part of a command, `source.slice(start, end)`. */
 export type Diagnostic = {
@@ -41,18 +40,9 @@ export function placeholderProblem(
 	return `No ${namespace} variable \`${handle}\` for ${token.text}`
 }
 
-/** The paths of `variables`, to look placeholders up in. */
-export function pathsOf(variables: readonly Variable[]): Set<string> {
-	return new Set(
-		variables.map((variable) => {
-			return variable.path
-		}),
-	)
-}
-
 /** Every placeholder in `tokens` that is malformed or isn't one of `variables`, in order. */
-function diagnose(tokens: readonly Token[], variables: readonly Variable[]): Diagnostic[] {
-	const paths = pathsOf(variables)
+function diagnose(tokens: readonly Token[], variables: readonly string[]): Diagnostic[] {
+	const paths = new Set(variables)
 	const diagnostics: Diagnostic[] = []
 	for (const token of tokens) {
 		if (token.kind !== 'placeholder') {
@@ -67,7 +57,7 @@ function diagnose(tokens: readonly Token[], variables: readonly Variable[]): Dia
 }
 
 /** Every placeholder in `source` that is malformed or isn't one of `variables`, in order. */
-export function check(source: string, variables: readonly Variable[]): Diagnostic[] {
+export function check(source: string, variables: readonly string[]): Diagnostic[] {
 	return diagnose(tokenize(source), variables)
 }
 
@@ -85,8 +75,8 @@ export type HighlightSpan = {
  * `source` as spans to colour, covering every character in order. A placeholder that is
  * malformed, or isn't one of `variables` when they're given, is `invalid`.
  */
-export function highlight(source: string, variables?: readonly Variable[]): HighlightSpan[] {
-	const paths = variables ? pathsOf(variables) : null
+export function highlight(source: string, variables?: readonly string[]): HighlightSpan[] {
+	const paths = variables ? new Set(variables) : null
 
 	return tokenize(source).map((token) => {
 		const span = { kind: token.kind, start: token.start, end: token.end, text: token.text }
