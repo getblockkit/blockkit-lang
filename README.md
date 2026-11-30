@@ -35,7 +35,7 @@ This package parses those commands. It gives an editor what it needs to highligh
 The package is installed straight from this repository, at a version tag:
 
 ```bash
-npm install github:getblockkit/blockkit-lang#v0.2.0
+npm install github:getblockkit/blockkit-lang#v0.2.1
 ```
 
 It ships its TypeScript source with no build step, so no registry or token is needed. It has to be consumed through a TypeScript-aware toolchain (Vite, Wrangler, Vitest, `tsc`, esbuild and so on) and cannot be imported from plain Node. Your `tsconfig.json` should use `"moduleResolution": "Bundler"`.
@@ -238,11 +238,11 @@ CI runs Biome, the type check and the tests on every pull request and on pushes 
 Bump `version` in `package.json`, commit, then tag and push:
 
 ```bash
-git tag v0.2.0
-git push origin master v0.2.0
+git tag v0.2.1
+git push origin master v0.2.1
 ```
 
-Consumers then update the tag in their dependency, e.g. `github:getblockkit/blockkit-lang#v0.2.0`.
+Consumers then update the tag in their dependency, e.g. `github:getblockkit/blockkit-lang#v0.2.1`.
 
 ## License
 
