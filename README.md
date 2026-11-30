@@ -27,6 +27,23 @@ npm test
 npm run build
 ```
 
-## Publishing
+## Installing
 
-Bump `version` in `package.json`, then publish a GitHub release tagged `v<version>`. The `Publish package` workflow publishes it to GitHub Packages.
+The package is installed from this repository, at a version tag:
+
+```bash
+npm install github:getblockkit/blockkit-lang#v0.1.0
+```
+
+npm clones the tag and runs `prepare`, which builds `dist`, so no registry or token is needed.
+
+## Releasing
+
+Bump `version` in `package.json`, commit, then tag and push it:
+
+```bash
+git tag v0.2.0
+git push origin master v0.2.0
+```
+
+Then point the backend and dashboard at the new tag.
