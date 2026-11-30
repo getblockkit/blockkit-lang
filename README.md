@@ -32,14 +32,14 @@ npm run build
 The package is installed from this repository, at a version tag:
 
 ```bash
-npm install github:getblockkit/blockkit-lang#v0.1.0
+npm install github:getblockkit/blockkit-lang#v0.1.1
 ```
 
-npm clones the tag and runs `prepare`, which builds `dist`, so no registry or token is needed.
+`dist` is committed, so installing needs no build step, registry or token.
 
 ## Releasing
 
-Bump `version` in `package.json`, commit, then tag and push it:
+Bump `version` in `package.json`, run `npm run build` and commit `dist` with it (CI fails if `dist` doesn't match the source), then tag and push it:
 
 ```bash
 git tag v0.2.0
