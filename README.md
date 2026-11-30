@@ -11,16 +11,16 @@ lp user { player.minecraft_name } parent addtemp vip { product.days }d
 This package parses those commands. It gives an editor what it needs to highlight, validate and autocomplete them, and gives a server a safe way to render them before they are sent over RCON.
 
 - **No dependencies, no I/O.** Every function is pure. You pass in the variables a shop has; nothing is fetched.
-- **No built-in vocabulary.** The language knows no namespaces, variables or short forms of its own. You decide which exist and which values must be one word.
+- **No built-in vocabulary.** The language knows no namespaces, variables or short forms of its own. You decide which exist.
 - **Exact positions.** Every token, diagnostic and completion carries `start`/`end` offsets into the source, so an editor can point at the exact characters.
-- **Safe by default.** `render` refuses to produce a command with a placeholder left in, or with a value that could change what the command does.
+- **Values as they are.** `render` puts each value in exactly as given, and refuses to produce a command with a placeholder left in.
 
 ## Contents
 
 - [Installation](#installation)
 - [The language](#the-language)
 - [Usage](#usage)
-  - [Variables and dialect](#variables-and-dialect)
+  - [Variables](#variables)
   - [Highlighting](#highlighting)
   - [Checking](#checking)
   - [Completions](#completions)
@@ -36,7 +36,7 @@ This package parses those commands. It gives an editor what it needs to highligh
 The package is installed straight from this repository, at a version tag:
 
 ```bash
-npm install github:getblockkit/blockkit-lang#v0.3.0
+npm install github:getblockkit/blockkit-lang#v0.4.0
 ```
 
 It ships its TypeScript source with no build step, so no registry or token is needed. It has to be consumed through a TypeScript-aware toolchain (Vite, Wrangler, Vitest, `tsc`, esbuild and so on) and cannot be imported from plain Node. Your `tsconfig.json` should use `"moduleResolution": "Bundler"`.
@@ -70,14 +70,14 @@ give { player.minecraft_name } diamond_sword{Enchantments:[{id:sharpness,lvl:5}]
 import { check, complete, highlight, render } from '@getblockkit/lang'
 ```
 
-### Variables and dialect
+### Variables
 
 These functions take what your commands can use. The language ships none of it, so you build it from your own data, such as a shop's metafield definitions.
 
 `variables` lists the paths that exist:
 
 ```ts
-import type { Dialect, Variable } from '@getblockkit/lang'
+import type { Variable } from '@getblockkit/lang'
 
 const variables: Variable[] = [
   { path: 'player.minecraft_name', label: 'Minecraft name', type: 'single_line_text' },
@@ -85,17 +85,6 @@ const variables: Variable[] = [
   { path: 'product.days',          label: 'Days',           type: 'number_integer' },
 ]
 ```
-
-A `dialect` tells `render` which values must be one word:
-
-```ts
-const dialect: Dialect = {
-  // Values that must be one word, because users can write them.
-  oneWord: (path) => path.startsWith('player.') || path.startsWith('order.'),
-}
-```
-
-`render` takes the dialect as its last argument. Leave it out to get no one-word rule.
 
 ### Highlighting
 
@@ -158,7 +147,7 @@ applyCompletion(source, completion, completion.variables[0])
 render('lp user { player.minecraft_name } parent addtemp vip { product.days }d', {
   'player.minecraft_name': 'Notch',
   'product.days': '30',
-}, dialect)
+})
 // { ok: true, command: 'lp user Notch parent addtemp vip 30d' }
 ```
 
@@ -169,10 +158,8 @@ A render fails when:
 | the placeholder is malformed | `Malformed { player. }: write it as { namespace.field }` |
 | its path isn't a key of `values` | `Unknown placeholder { player.level }` |
 | its value is `null` or `undefined` | `No value for { product.days }` |
-| a value contains a line break or other control character | `The value of { shop.motd } has a line break or control character` |
-| a value contains whitespace and `dialect.oneWord` returns true for its path | `The value of { player.minecraft_name } has spaces, which would add arguments to the command` |
 
-The last two rules exist because users can set some values themselves. Without them, a name like `Notch op` could add arguments to the command, and a line break could end it and start another. Line breaks are always refused. Whitespace is refused only where your dialect says a value must be one word, so mark every value users can write. A missing key and a `null` value are told apart on purpose: a missing key means the variable doesn't exist, while `null` means it exists but has no value this time.
+Values go in as they are: spaces, quotes and line breaks included. A missing key and a `null` value are told apart on purpose: a missing key means the variable doesn't exist, while `null` means it exists but has no value this time.
 
 ### Tokens
 
@@ -202,11 +189,11 @@ Placeholder tokens also have `path` and `error`, exactly one of which is set. Si
 | `check(source, variables)` | `Diagnostic[]` | Problems with placeholders, to validate a command on save |
 | `complete(source, cursor, variables)` | `Completion \| null` | Variables to suggest at the cursor, and the range a pick replaces |
 | `applyCompletion(source, completion, variable)` | `{ source, cursor }` | The source with a picked completion inserted |
-| `render(source, values, dialect?)` | `RenderResult` | The command with placeholders filled in, or why it can't be |
+| `render(source, values)` | `RenderResult` | The command with placeholders filled in, or why it can't be |
 
 ### Types
 
-`Variable`, `Dialect`, `Token`, `TokenKind`, `TextToken`, `PlaceholderToken`, `HighlightSpan`, `Diagnostic`, `Completion`, `RenderValues` and `RenderResult` are all exported. `StringReader`, the cursor-based reader the lexer uses, is exported too.
+`Variable`, `Token`, `TokenKind`, `TextToken`, `PlaceholderToken`, `HighlightSpan`, `Diagnostic`, `Completion`, `RenderValues` and `RenderResult` are all exported. `StringReader`, the cursor-based reader the lexer uses, is exported too.
 
 ## Development
 
@@ -228,11 +215,11 @@ CI runs Biome, the type check and the tests on every pull request and on pushes 
 Bump `version` in `package.json`, commit, then tag and push:
 
 ```bash
-git tag v0.3.0
-git push origin master v0.3.0
+git tag v0.4.0
+git push origin master v0.4.0
 ```
 
-Consumers then update the tag in their dependency, e.g. `github:getblockkit/blockkit-lang#v0.3.0`.
+Consumers then update the tag in their dependency, e.g. `github:getblockkit/blockkit-lang#v0.4.0`.
 
 ## License
 

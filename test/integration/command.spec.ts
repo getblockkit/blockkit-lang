@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyCompletion, check, complete, highlight, render } from '../../src'
-import { DIALECT, VARIABLES } from '../fixtures'
+import { VARIABLES } from '../fixtures'
 
 describe('writing a command, then running it', () => {
 	it('completes a placeholder that checks clean and renders', () => {
@@ -37,7 +37,7 @@ describe('writing a command, then running it', () => {
 		)
 
 		expect(check(command, variables)).toEqual([])
-		expect(render(command, values, DIALECT)).toEqual({
+		expect(render(command, values)).toEqual({
 			ok: true,
 			command: variables
 				.map(() => {
@@ -53,7 +53,7 @@ describe('writing a command, then running it', () => {
 
 		expect(command.slice(diagnostic?.start, diagnostic?.end)).toBe('{ player.level }')
 		expect(highlight(command, VARIABLES).at(-1)?.kind).toBe('invalid')
-		expect(render(command, { 'player.minecraft_name': 'Notch' }, DIALECT)).toEqual({
+		expect(render(command, { 'player.minecraft_name': 'Notch' })).toEqual({
 			ok: false,
 			error: 'Unknown placeholder { player.level }',
 		})

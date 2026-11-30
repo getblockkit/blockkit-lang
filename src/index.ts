@@ -9,4 +9,4 @@ export {
 } from './lexer'
 export { StringReader } from './reader'
 export { type RenderResult, type RenderValues, render } from './render'
-export type { Dialect, Variable } from './variables'
+export type { Variable } from './variables'
