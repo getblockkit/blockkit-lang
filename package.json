@@ -6,7 +6,7 @@
 		"type": "git",
 		"url": "git+https://github.com/getblockkit/blockkit-lang.git"
 	},
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
