@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tokenize } from '../../src/lexer'
+import { tokenize } from '../src/lexer'
 
 /** The kinds and texts of `source`'s tokens. */
 function kinds(source: string) {

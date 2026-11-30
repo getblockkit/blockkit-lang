@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { StringReader } from '../../src/reader'
+import { StringReader } from '../src/reader'
 
 describe('StringReader', () => {
 	it('peeks ahead and behind without moving, and returns nothing past either end', () => {

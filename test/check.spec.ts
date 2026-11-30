@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { check, highlight } from '../../src/check'
-import { VARIABLES } from '../fixtures'
+import { check, highlight } from '../src/check'
+import { VARIABLES } from './fixtures'
 
 describe('check', () => {
 	it('accepts known variables', () => {

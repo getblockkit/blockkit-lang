@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render } from '../../src/render'
+import { render } from '../src/render'
 
 describe('render', () => {
 	/** A signed-in player's values. */

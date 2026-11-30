@@ -194,9 +194,7 @@ Requires Node 22 or later.
 
 ```bash
 npm install
-npm test               # all tests
-npm run test:unit      # one spec per source file
-npm run test:integration
+npm test               # one spec per source file
 npm run typecheck
 npm run biome:lint     # lint and format check; biome:lint:fix to fix
 ```

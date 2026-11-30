@@ -20,8 +20,6 @@
 		"biome:lint": "biome check",
 		"biome:lint:fix": "biome check --write",
 		"test": "vitest run",
-		"test:integration": "vitest run test/integration",
-		"test:unit": "vitest run test/unit",
 		"typecheck": "tsc"
 	},
 	"devDependencies": {

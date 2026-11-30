@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyCompletion, complete } from '../../src/complete'
-import { VARIABLES } from '../fixtures'
+import { applyCompletion, complete } from '../src/complete'
+import { VARIABLES } from './fixtures'
 
 describe('complete', () => {
 	it('suggests every variable right after a brace', () => {
