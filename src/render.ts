@@ -1,5 +1,5 @@
 import { tokenize } from './lexer'
-import { ONE_WORD_NAMESPACES } from './variables'
+import type { Dialect } from './variables'
 
 /** A line break or other control character, which would end or garble an RCON command. */
 const CONTROL_CHAR_REGEX = /\p{Cc}/u
@@ -11,19 +11,18 @@ const WHITESPACE_REGEX = /\s/
 export type RenderResult = { ok: true; command: string } | { ok: false; error: string }
 
 /**
- * Values to fill placeholders with, by path. A path that's missing isn't known (its metafield
- * definition was deleted); one that's null is known but has no value for this order.
+ * Values to fill placeholders with, by path. A path that's missing isn't known; one that's null
+ * is known but has no value this time.
  */
 export type RenderValues = Readonly<Record<string, string | null>>
 
 /** Why `value` can't go into a command in place of `{ path }`, or null when it can. */
-function valueProblem(path: string, value: string): string | null {
+function valueProblem(path: string, value: string, dialect: Dialect): string | null {
 	if (CONTROL_CHAR_REGEX.test(value)) {
 		return `The value of { ${path} } has a line break or control character`
 	}
 
-	const [namespace = ''] = path.split('.')
-	if (ONE_WORD_NAMESPACES.has(namespace) && WHITESPACE_REGEX.test(value)) {
+	if (dialect.oneWord?.(path) && WHITESPACE_REGEX.test(value)) {
 		return `The value of { ${path} } has spaces, which would add arguments to the command`
 	}
 	return null
@@ -31,9 +30,10 @@ function valueProblem(path: string, value: string): string | null {
 
 /**
  * `source` with its placeholders filled in from `values`, or the first reason one can't be. A
- * command is never sent with a placeholder left in, or with a value that could change what it does.
+ * command is never sent with a placeholder left in, a line break, or a space in a value that
+ * `dialect` says must be one word.
  */
-export function render(source: string, values: RenderValues): RenderResult {
+export function render(source: string, values: RenderValues, dialect: Dialect = {}): RenderResult {
 	let command = ''
 
 	for (const token of tokenize(source)) {
@@ -53,7 +53,7 @@ export function render(source: string, values: RenderValues): RenderResult {
 			return { ok: false, error: `No value for { ${token.path} }` }
 		}
 
-		const problem = valueProblem(token.path, value)
+		const problem = valueProblem(token.path, value, dialect)
 		if (problem !== null) {
 			return { ok: false, error: problem }
 		}

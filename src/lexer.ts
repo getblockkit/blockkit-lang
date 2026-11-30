@@ -1,5 +1,4 @@
 import { StringReader } from './reader'
-import { ALIASES } from './variables'
 
 /** Any whitespace character. */
 const WHITESPACE_REGEX = /\s/
@@ -22,8 +21,8 @@ const NUMBER_REGEX = /^(?:[~^](?:-?\d+(?:\.\d+)?)?|-?\d+(?:\.\d+)?[bdfls]?)$/i
  */
 const PLACEHOLDER_CHARS_REGEX = /^[\w. \t-]+$/
 
-/** A well-formed placeholder's inside: a namespace and a handle, or one alias, padded with spaces. */
-const PLACEHOLDER_REGEX = /^[ \t]*([a-z][a-z0-9_]*)(?:\.([a-z0-9_]+))?[ \t]*$/
+/** A well-formed placeholder's inside: a namespace and a handle, padded with spaces. */
+const PLACEHOLDER_REGEX = /^[ \t]*([a-z][a-z0-9_]*)\.([a-z0-9_]+)[ \t]*$/
 
 /** The kinds of tokens a command is cut into. */
 export type TokenKind = 'command' | 'placeholder' | 'selector' | 'number' | 'string' | 'text'
@@ -42,7 +41,7 @@ export type PlaceholderToken = {
 	start: number
 	end: number
 	text: string
-	/** `<namespace>.<handle>`, with a one-word alias such as `{player}` already expanded. */
+	/** `<namespace>.<handle>`. */
 	path: string | null
 	/** Why the placeholder can't be read; null when `path` is set. */
 	error: string | null
@@ -51,7 +50,7 @@ export type PlaceholderToken = {
 export type Token = TextToken | PlaceholderToken
 
 /** How a malformed placeholder should be written. */
-const PLACEHOLDER_HINT = 'write it as { namespace.field }, e.g. { player.minecraft_name }'
+const PLACEHOLDER_HINT = 'write it as { namespace.field }'
 
 /**
  * The placeholder that starts at the reader's `{`, moving the reader past it, or null (and the
@@ -73,9 +72,8 @@ function readPlaceholder(reader: StringReader): PlaceholderToken | null {
 
 	reader.cursor = close + 1
 	const token = { kind: 'placeholder', start, end: close + 1, text: source.slice(start, close + 1) }
-	const match = PLACEHOLDER_REGEX.exec(inside)
-	const [, namespace, handle] = match ?? []
-	if (!namespace) {
+	const [, namespace, handle] = PLACEHOLDER_REGEX.exec(inside) ?? []
+	if (!(namespace && handle)) {
 		return {
 			...token,
 			kind: 'placeholder',
@@ -83,20 +81,7 @@ function readPlaceholder(reader: StringReader): PlaceholderToken | null {
 			error: `Malformed ${token.text}: ${PLACEHOLDER_HINT}`,
 		}
 	}
-	if (handle) {
-		return { ...token, kind: 'placeholder', path: `${namespace}.${handle}`, error: null }
-	}
-
-	const alias = ALIASES[namespace]
-	if (alias) {
-		return { ...token, kind: 'placeholder', path: alias, error: null }
-	}
-	return {
-		...token,
-		kind: 'placeholder',
-		path: null,
-		error: `Unknown placeholder ${token.text}: ${PLACEHOLDER_HINT}`,
-	}
+	return { ...token, kind: 'placeholder', path: `${namespace}.${handle}`, error: null }
 }
 
 /** The kind of a word outside strings, `first` when it's the command's first word. */

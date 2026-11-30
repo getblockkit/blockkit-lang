@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '../../src/render'
+import { DIALECT } from '../fixtures'
 
 describe('render', () => {
 	/** A signed-in player's values. */
@@ -13,9 +14,13 @@ describe('render', () => {
 		'shop.motd': 'Welcome home',
 	}
 
-	it('fills in placeholders and aliases', () => {
+	it('fills in placeholders', () => {
 		expect(
-			render('lp user {player} parent addtemp vip { product.days }d # {uuid}', VALUES),
+			render(
+				'lp user { player.minecraft_name } parent addtemp vip { product.days }d # { player.minecraft_uuid }',
+				VALUES,
+				DIALECT,
+			),
 		).toEqual({
 			ok: true,
 			command: 'lp user Notch parent addtemp vip 30d # 069a79f4-44e9-4726-a5be-fca90e38aaf5',
@@ -23,7 +28,9 @@ describe('render', () => {
 	})
 
 	it('leaves JSON and NBT braces in', () => {
-		expect(render('tellraw {player} {"text":"{ shop.motd }"}', VALUES)).toEqual({
+		expect(
+			render('tellraw { player.minecraft_name } {"text":"{ shop.motd }"}', VALUES, DIALECT),
+		).toEqual({
 			ok: true,
 			command: 'tellraw Notch {"text":"Welcome home"}',
 		})
@@ -41,10 +48,16 @@ describe('render', () => {
 		expect(render('x {player.}', VALUES).ok).toBe(false)
 	})
 
-	it("refuses a player's value with spaces, which would add arguments", () => {
-		const rendered = render('lp user { player.discord_nickname } parent add vip', VALUES)
+	it('refuses spaces in a value the dialect keeps to one word', () => {
+		const command = 'lp user { player.discord_nickname } parent add vip'
 
-		expect(rendered.ok).toBe(false)
+		expect(render(command, VALUES, DIALECT)).toEqual({
+			ok: false,
+			error:
+				'The value of { player.discord_nickname } has spaces, which would add arguments to the command',
+		})
+		expect(render('say { shop.motd }', VALUES, DIALECT).ok).toBe(true)
+		expect(render(command, VALUES).ok).toBe(true)
 	})
 
 	it('refuses line breaks in any value', () => {

@@ -24,7 +24,7 @@ describe('complete', () => {
 	it('stays closed in NBT, JSON and after a closed placeholder', () => {
 		expect(complete('give stick{Count', 16, VARIABLES)).toBeNull()
 		expect(complete('say {"te', 8, VARIABLES)).toBeNull()
-		expect(complete('say {player} hi', 15, VARIABLES)).toBeNull()
+		expect(complete('say { player.rank } hi', 21, VARIABLES)).toBeNull()
 	})
 
 	it('replaces the whole placeholder with the one picked', () => {

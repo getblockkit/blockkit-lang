@@ -1,5 +1,5 @@
 import { type PlaceholderToken, type Token, tokenize } from './lexer'
-import { isNamespace, NAMESPACES, type Variable } from './variables'
+import type { Variable } from './variables'
 
 /** A problem with part of a command, `source.slice(start, end)`. */
 export type Diagnostic = {
@@ -8,8 +8,16 @@ export type Diagnostic = {
 	message: string
 }
 
-/** The namespaces as a sentence, e.g. "player, product, order or shop". */
-const NAMESPACE_LIST = `${NAMESPACES.slice(0, -1).join(', ')} or ${NAMESPACES.at(-1)}`
+/** The namespace of `path`, the part before its first `.`. */
+function namespaceOf(path: string): string {
+	const dot = path.indexOf('.')
+	return dot === -1 ? path : path.slice(0, dot)
+}
+
+/** `items` as a sentence, e.g. "player, product or order". */
+function listOf(items: readonly string[]): string {
+	return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`
+}
 
 /** Why `token` can't be filled in from `paths`, or null when it can. */
 export function placeholderProblem(
@@ -23,11 +31,14 @@ export function placeholderProblem(
 		return null
 	}
 
-	const [namespace = '', handle = ''] = token.path.split('.')
-	if (!isNamespace(namespace)) {
-		return `Unknown namespace \`${namespace}\` in ${token.text}: use ${NAMESPACE_LIST}`
+	const namespace = namespaceOf(token.path)
+	const handle = token.path.slice(namespace.length + 1)
+	const namespaces = [...new Set([...paths].map(namespaceOf))]
+	if (!namespaces.includes(namespace)) {
+		const known = namespaces.length > 0 ? `: use ${listOf(namespaces)}` : ''
+		return `Unknown namespace \`${namespace}\` in ${token.text}${known}`
 	}
-	return `No ${namespace} metafield \`${handle}\` for ${token.text}`
+	return `No ${namespace} variable \`${handle}\` for ${token.text}`
 }
 
 /** The paths of `variables`, to look placeholders up in. */

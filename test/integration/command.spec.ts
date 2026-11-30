@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyCompletion, check, complete, highlight, render, variablesOf } from '../../src'
-import { VARIABLES } from '../fixtures'
+import { applyCompletion, check, complete, highlight, render } from '../../src'
+import { DIALECT, VARIABLES } from '../fixtures'
 
 describe('writing a command, then running it', () => {
 	it('completes a placeholder that checks clean and renders', () => {
@@ -23,8 +23,8 @@ describe('writing a command, then running it', () => {
 		})
 	})
 
-	it('accepts and renders every variable a shop gets from its definitions', () => {
-		const variables = variablesOf([{ namespace: 'PRODUCT', handle: 'days', name: 'Days' }])
+	it('accepts and renders every variable it is given', () => {
+		const variables = VARIABLES
 		const command = variables
 			.map((variable) => {
 				return `{ ${variable.path} }`
@@ -37,7 +37,7 @@ describe('writing a command, then running it', () => {
 		)
 
 		expect(check(command, variables)).toEqual([])
-		expect(render(command, values)).toEqual({
+		expect(render(command, values, DIALECT)).toEqual({
 			ok: true,
 			command: variables
 				.map(() => {
@@ -48,12 +48,12 @@ describe('writing a command, then running it', () => {
 	})
 
 	it('flags in the editor the placeholder that would fail to render', () => {
-		const command = 'say {player} { player.level }'
+		const command = 'say { player.minecraft_name } { player.level }'
 		const [diagnostic] = check(command, VARIABLES)
 
 		expect(command.slice(diagnostic?.start, diagnostic?.end)).toBe('{ player.level }')
 		expect(highlight(command, VARIABLES).at(-1)?.kind).toBe('invalid')
-		expect(render(command, { 'player.minecraft_name': 'Notch' })).toEqual({
+		expect(render(command, { 'player.minecraft_name': 'Notch' }, DIALECT)).toEqual({
 			ok: false,
 			error: 'Unknown placeholder { player.level }',
 		})

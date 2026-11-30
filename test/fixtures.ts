@@ -1,8 +1,17 @@
-import { type Variable, variablesOf } from '../src/variables'
+import type { Dialect, Variable } from '../src/variables'
 
-/** A shop with a player rank and a product duration on top of the built-ins. */
-export const VARIABLES: Variable[] = variablesOf([
-	{ namespace: 'player', handle: 'rank', name: 'Rank' },
-	{ namespace: 'product', handle: 'days', name: 'Days' },
-	{ namespace: 'collection', handle: 'theme', name: 'Theme' },
-])
+/** A consumer's variables: a player's name, UUID and rank, an order's ID and a product duration. */
+export const VARIABLES: Variable[] = [
+	{ path: 'player.minecraft_name', label: 'Minecraft name' },
+	{ path: 'player.minecraft_uuid', label: 'Minecraft UUID' },
+	{ path: 'order.id', label: 'Order ID' },
+	{ path: 'player.rank', label: 'Rank' },
+	{ path: 'product.days', label: 'Days' },
+]
+
+/** A consumer's dialect: player and order values kept to one word. */
+export const DIALECT: Dialect = {
+	oneWord: (path) => {
+		return path.startsWith('player.') || path.startsWith('order.')
+	},
+}

@@ -11,6 +11,7 @@ lp user { player.minecraft_name } parent addtemp vip { product.days }d
 This package parses those commands. It gives an editor what it needs to highlight, validate and autocomplete them, and gives a server a safe way to render them before they are sent over RCON.
 
 - **No dependencies, no I/O.** Every function is pure. You pass in the variables a shop has; nothing is fetched.
+- **No built-in vocabulary.** The language knows no namespaces, variables or short forms of its own. You decide which exist and which values must be one word.
 - **Exact positions.** Every token, diagnostic and completion carries `start`/`end` offsets into the source, so an editor can point at the exact characters.
 - **Safe by default.** `render` refuses to produce a command with a placeholder left in, or with a value that could change what the command does.
 
@@ -19,7 +20,7 @@ This package parses those commands. It gives an editor what it needs to highligh
 - [Installation](#installation)
 - [The language](#the-language)
 - [Usage](#usage)
-  - [Variables](#variables)
+  - [Variables and dialect](#variables-and-dialect)
   - [Highlighting](#highlighting)
   - [Checking](#checking)
   - [Completions](#completions)
@@ -35,7 +36,7 @@ This package parses those commands. It gives an editor what it needs to highligh
 The package is installed straight from this repository, at a version tag:
 
 ```bash
-npm install github:getblockkit/blockkit-lang#v0.2.1
+npm install github:getblockkit/blockkit-lang#v0.3.0
 ```
 
 It ships its TypeScript source with no build step, so no registry or token is needed. It has to be consumed through a TypeScript-aware toolchain (Vite, Wrangler, Vitest, `tsc`, esbuild and so on) and cannot be imported from plain Node. Your `tsconfig.json` should use `"moduleResolution": "Bundler"`.
@@ -50,19 +51,11 @@ A command is a single line of text sent to a Minecraft server. Anywhere in it, i
 
 | Part | Allowed |
 | --- | --- |
-| `namespace` | `player`, `product`, `order` or `shop` |
-| `handle` | the handle of one of the shop's metafield definitions in that namespace (`a-z`, `0-9`, `_`) |
+| `namespace` | `a-z` first, then `a-z`, `0-9`, `_` |
+| `handle` | `a-z`, `0-9`, `_` |
 | spaces | optional, inside the braces: `{player.minecraft_name}` and `{ player.minecraft_name }` are the same |
 
-Three variables exist in every shop, whether or not it has metafield definitions:
-
-| Placeholder | Value | Short form |
-| --- | --- | --- |
-| `{ player.minecraft_name }` | the buyer's Minecraft name | `{player}` |
-| `{ player.minecraft_uuid }` | the buyer's Minecraft UUID | `{uuid}` |
-| `{ order.id }` | the order ID | `{order}` |
-
-The short forms come from the first version of the syntax and still work.
+Which `namespace.handle` paths exist is up to you: a placeholder is valid when its path is one of the variables you pass in. Both parts are required, so a one-word placeholder such as `{player}` is malformed.
 
 Braces that don't look like a placeholder are left alone, so JSON text components and NBT pass through untouched:
 
@@ -74,41 +67,49 @@ give { player.minecraft_name } diamond_sword{Enchantments:[{id:sharpness,lvl:5}]
 ## Usage
 
 ```ts
-import { check, complete, highlight, render, variablesOf } from '@getblockkit/lang'
+import { check, complete, highlight, render } from '@getblockkit/lang'
 ```
 
-### Variables
+### Variables and dialect
 
-Every other function takes the list of variables a shop's commands can use. Build it from the shop's metafield definitions:
+These functions take what your commands can use. The language ships none of it, so you build it from your own data, such as a shop's metafield definitions.
+
+`variables` lists the paths that exist:
 
 ```ts
-const variables = variablesOf([
-  { namespace: 'PRODUCT', handle: 'days', name: 'Days', type: 'NUMBER_INTEGER' },
-  { namespace: 'collection', handle: 'theme', name: 'Theme' },
-])
-// [
-//   { path: 'player.minecraft_name', label: 'Minecraft name', type: 'single_line_text' },
-//   { path: 'player.minecraft_uuid', label: 'Minecraft UUID', type: 'single_line_text' },
-//   { path: 'order.id',              label: 'Order ID',       type: 'single_line_text' },
-//   { path: 'product.days',          label: 'Days',           type: 'NUMBER_INTEGER' },
-// ]
+import type { Dialect, Variable } from '@getblockkit/lang'
+
+const variables: Variable[] = [
+  { path: 'player.minecraft_name', label: 'Minecraft name', type: 'single_line_text' },
+  { path: 'order.id',              label: 'Order ID',       type: 'single_line_text' },
+  { path: 'product.days',          label: 'Days',           type: 'number_integer' },
+]
 ```
 
-The built-ins come first. Namespaces are matched case-insensitively. Definitions outside the four namespaces (like `collection` above) are skipped, and each path appears only once.
+A `dialect` tells `render` which values must be one word:
+
+```ts
+const dialect: Dialect = {
+  // Values that must be one word, because users can write them.
+  oneWord: (path) => path.startsWith('player.') || path.startsWith('order.'),
+}
+```
+
+`render` takes the dialect as its last argument. Leave it out to get no one-word rule.
 
 ### Highlighting
 
 `highlight` returns spans covering every character of the source, in order, ready to wrap in coloured elements. A placeholder that is malformed or unknown becomes `invalid` and says why:
 
 ```ts
-highlight('say {player} { player.level }', variables)
+highlight('say { player.minecraft_name } { player.level }', variables)
 // [
-//   { kind: 'command',     text: 'say',              start: 0,  end: 3,  message: null },
-//   { kind: 'text',        text: ' ',                start: 3,  end: 4,  message: null },
-//   { kind: 'placeholder', text: '{player}',         start: 4,  end: 12, message: null },
-//   { kind: 'text',        text: ' ',                start: 12, end: 13, message: null },
-//   { kind: 'invalid',     text: '{ player.level }', start: 13, end: 29,
-//     message: 'No player metafield `level` for { player.level }' },
+//   { kind: 'command',     text: 'say',                       start: 0,  end: 3,  message: null },
+//   { kind: 'text',        text: ' ',                         start: 3,  end: 4,  message: null },
+//   { kind: 'placeholder', text: '{ player.minecraft_name }', start: 4,  end: 29, message: null },
+//   { kind: 'text',        text: ' ',                         start: 29, end: 30, message: null },
+//   { kind: 'invalid',     text: '{ player.level }',          start: 30, end: 46,
+//     message: 'No player variable `level` for { player.level }' },
 // ]
 ```
 
@@ -120,10 +121,10 @@ Span kinds are `command` (the first word), `selector` (`@a`, `@p[distance=..5]`)
 
 ```ts
 check('lp user { player.minecraft_name } parent addtemp vip { product.dayz }d', variables)
-// [{ start: 53, end: 69, message: 'No product metafield `dayz` for { product.dayz }' }]
+// [{ start: 53, end: 69, message: 'No product variable `dayz` for { product.dayz }' }]
 
 check('say { stuff.x }', variables)
-// [{ start: 4, end: 15, message: 'Unknown namespace `stuff` in { stuff.x }: use player, product, order or shop' }]
+// [{ start: 4, end: 15, message: 'Unknown namespace `stuff` in { stuff.x }: use player, order or product' }]
 ```
 
 ### Completions
@@ -157,7 +158,7 @@ applyCompletion(source, completion, completion.variables[0])
 render('lp user { player.minecraft_name } parent addtemp vip { product.days }d', {
   'player.minecraft_name': 'Notch',
   'product.days': '30',
-})
+}, dialect)
 // { ok: true, command: 'lp user Notch parent addtemp vip 30d' }
 ```
 
@@ -165,13 +166,13 @@ A render fails when:
 
 | Cause | Example error |
 | --- | --- |
-| the placeholder is malformed | `Malformed { player. }: write it as { namespace.field }, e.g. { player.minecraft_name }` |
+| the placeholder is malformed | `Malformed { player. }: write it as { namespace.field }` |
 | its path isn't a key of `values` | `Unknown placeholder { player.level }` |
 | its value is `null` or `undefined` | `No value for { product.days }` |
 | a value contains a line break or other control character | `The value of { shop.motd } has a line break or control character` |
-| a `player` or `order` value contains whitespace | `The value of { player.minecraft_name } has spaces, which would add arguments to the command` |
+| a value contains whitespace and `dialect.oneWord` returns true for its path | `The value of { player.minecraft_name } has spaces, which would add arguments to the command` |
 
-The last two rules exist because players can set some of those values themselves, through their sign-in profile or at checkout. Without them, a name like `Notch op` could add arguments to the command, and a line break could end it and start another. A missing key and a `null` value are told apart on purpose: a missing key means the metafield definition no longer exists, while `null` means it exists but has no value for this order.
+The last two rules exist because users can set some values themselves. Without them, a name like `Notch op` could add arguments to the command, and a line break could end it and start another. Line breaks are always refused. Whitespace is refused only where your dialect says a value must be one word, so mark every value users can write. A missing key and a `null` value are told apart on purpose: a missing key means the variable doesn't exist, while `null` means it exists but has no value this time.
 
 ### Tokens
 
@@ -188,7 +189,7 @@ tokenize('give @p diamond 64')
 // ]
 ```
 
-Placeholder tokens also have `path` (with short forms already expanded, so `{player}` has `player.minecraft_name`) and `error`, exactly one of which is set. Since which commands a server has depends on its plugins, the rest of the command is lexed loosely, by how it looks rather than against a grammar.
+Placeholder tokens also have `path` and `error`, exactly one of which is set. Since which commands a server has depends on its plugins, the rest of the command is lexed loosely, by how it looks rather than against a grammar.
 
 ## API reference
 
@@ -196,27 +197,16 @@ Placeholder tokens also have `path` (with short forms already expanded, so `{pla
 
 | Function | Returns | Purpose |
 | --- | --- | --- |
-| `variablesOf(definitions)` | `Variable[]` | The built-ins plus one variable per metafield definition |
 | `tokenize(source)` | `Token[]` | Cuts a command into tokens that cover every character |
 | `highlight(source, variables?)` | `HighlightSpan[]` | Spans to colour, with unknown placeholders marked `invalid` |
 | `check(source, variables)` | `Diagnostic[]` | Problems with placeholders, to validate a command on save |
 | `complete(source, cursor, variables)` | `Completion \| null` | Variables to suggest at the cursor, and the range a pick replaces |
 | `applyCompletion(source, completion, variable)` | `{ source, cursor }` | The source with a picked completion inserted |
-| `render(source, values)` | `RenderResult` | The command with placeholders filled in, or why it can't be |
-| `isNamespace(name)` | `boolean` | Whether `name` is one of `NAMESPACES` |
-
-### Constants
-
-| Constant | Value |
-| --- | --- |
-| `NAMESPACES` | `['player', 'product', 'order', 'shop']` |
-| `BUILTIN_VARIABLES` | The three variables every shop has |
-| `ALIASES` | Short forms to paths: `{ player: 'player.minecraft_name', uuid: 'player.minecraft_uuid', order: 'order.id' }` |
-| `ONE_WORD_NAMESPACES` | Namespaces whose values may not contain whitespace: `player`, `order` |
+| `render(source, values, dialect?)` | `RenderResult` | The command with placeholders filled in, or why it can't be |
 
 ### Types
 
-`Variable`, `DefinitionLike`, `Namespace`, `Token`, `TokenKind`, `TextToken`, `PlaceholderToken`, `HighlightSpan`, `Diagnostic`, `Completion`, `RenderValues` and `RenderResult` are all exported. `StringReader`, the cursor-based reader the lexer uses, is exported too.
+`Variable`, `Dialect`, `Token`, `TokenKind`, `TextToken`, `PlaceholderToken`, `HighlightSpan`, `Diagnostic`, `Completion`, `RenderValues` and `RenderResult` are all exported. `StringReader`, the cursor-based reader the lexer uses, is exported too.
 
 ## Development
 
@@ -238,11 +228,11 @@ CI runs Biome, the type check and the tests on every pull request and on pushes 
 Bump `version` in `package.json`, commit, then tag and push:
 
 ```bash
-git tag v0.2.1
-git push origin master v0.2.1
+git tag v0.3.0
+git push origin master v0.3.0
 ```
 
-Consumers then update the tag in their dependency, e.g. `github:getblockkit/blockkit-lang#v0.2.1`.
+Consumers then update the tag in their dependency, e.g. `github:getblockkit/blockkit-lang#v0.3.0`.
 
 ## License
 

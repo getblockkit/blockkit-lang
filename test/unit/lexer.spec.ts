@@ -38,17 +38,17 @@ describe('tokenize', () => {
 	})
 
 	it('finds placeholders inside strings', () => {
-		expect(kinds('say "hi {player}!"')).toEqual([
+		expect(kinds('say "hi { player.rank }!"')).toEqual([
 			['command', 'say'],
 			['text', ' '],
 			['string', '"hi '],
-			['placeholder', '{player}'],
+			['placeholder', '{ player.rank }'],
 			['string', '!"'],
 		])
 	})
 
 	it('leaves JSON, NBT and empty braces as they are', () => {
-		const tokens = tokenize('give {player} stick{display:{Name:"x"}} 1 {} { } {"a":1}')
+		const tokens = tokenize('give { player.rank } stick{display:{Name:"x"}} 1 {} { } {"a":1}')
 
 		expect(
 			tokens.filter((token) => {
@@ -58,22 +58,15 @@ describe('tokenize', () => {
 	})
 
 	it("doesn't open a string at an apostrophe inside a word", () => {
-		expect(kinds("say I'm {player}").at(-1)).toEqual(['placeholder', '{player}'])
+		expect(kinds("say I'm { player.rank }").at(-1)).toEqual(['placeholder', '{ player.rank }'])
 	})
 
-	it('expands the first syntax’s one-word placeholders', () => {
-		const paths = tokenize('{player} {uuid} {order} { player }').map((token) => {
-			return token.kind === 'placeholder' ? token.path : null
-		})
+	it('reads a one-word placeholder as malformed', () => {
+		const [token] = tokenize('{player}')
 
-		expect(paths).toEqual([
-			'player.minecraft_name',
-			null,
-			'player.minecraft_uuid',
-			null,
-			'order.id',
-			null,
-			'player.minecraft_name',
-		])
+		expect(token).toMatchObject({
+			path: null,
+			error: expect.stringContaining('Malformed {player}'),
+		})
 	})
 })
