@@ -21,6 +21,13 @@ describe('complete', () => {
 		).toEqual(['player.rank'])
 	})
 
+	it("gives back the caller's own fields on each variable", () => {
+		const variables = [{ path: 'player.rank', label: 'Rank', type: 'single_line_text' }]
+		const completion = complete('give { ran', 10, variables)
+
+		expect(completion?.variables[0]?.type).toBe('single_line_text')
+	})
+
 	it('stays closed in NBT, JSON and after a closed placeholder', () => {
 		expect(complete('give stick{Count', 16, VARIABLES)).toBeNull()
 		expect(complete('say {"te', 8, VARIABLES)).toBeNull()

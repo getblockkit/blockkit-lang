@@ -80,10 +80,19 @@ These functions take what your commands can use. The language ships none of it, 
 import type { Variable } from '@getblockkit/lang'
 
 const variables: Variable[] = [
-  { path: 'player.minecraft_name', label: 'Minecraft name', type: 'single_line_text' },
-  { path: 'order.id',              label: 'Order ID',       type: 'single_line_text' },
-  { path: 'product.days',          label: 'Days',           type: 'number_integer' },
+  { path: 'player.minecraft_name', label: 'Minecraft name' },
+  { path: 'order.id',              label: 'Order ID' },
+  { path: 'product.days',          label: 'Days' },
 ]
+```
+
+Add any fields of your own, such as a type to show beside each suggestion. `complete` is generic over your variable type, so `completion.variables` comes back with them:
+
+```ts
+type ShopVariable = Variable & { type: string }
+
+const completion = complete<ShopVariable>(source, cursor, shopVariables)
+completion?.variables[0].type
 ```
 
 ### Highlighting

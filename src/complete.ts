@@ -8,9 +8,10 @@ const PLACEHOLDER_REST_REGEX = /^[a-z0-9_.]*(?:[ \t]*\})?/
 
 /**
  * Variables to suggest while the cursor is inside a placeholder, like Brigadier's `Suggestions`:
- * picking one replaces `source.slice(start, end)`, the whole placeholder.
+ * picking one replaces `source.slice(start, end)`, the whole placeholder. `V` is the caller's own
+ * variable type, so fields it adds, such as a type to show, come back with each suggestion.
  */
-export type Completion = {
+export type Completion<V extends Variable = Variable> = {
 	/** Where the placeholder's `{` is. */
 	start: number
 	/** Where the placeholder ends: after its `}`, or where its path stops when it has none yet. */
@@ -18,7 +19,7 @@ export type Completion = {
 	/** What's typed so far, e.g. `player.mine`. */
 	query: string
 	/** The variables whose path contains `query`, those starting with it first. */
-	variables: Variable[]
+	variables: V[]
 }
 
 /** Whether `variable` matches `query` from its start, of its path or of its handle. */
@@ -31,11 +32,11 @@ function startsWithQuery(variable: Variable, query: string): boolean {
  * The completion at `cursor` when it's inside a placeholder being written, e.g. right after a
  * `{` or within `{ player.mi }`, or null when it isn't or nothing matches.
  */
-export function complete(
+export function complete<V extends Variable>(
 	source: string,
 	cursor: number,
-	variables: readonly Variable[],
-): Completion | null {
+	variables: readonly V[],
+): Completion<V> | null {
 	const start = source.lastIndexOf('{', cursor - 1)
 	if (start === -1) {
 		return null
@@ -67,7 +68,7 @@ export function complete(
 /** `source` with `completion`'s placeholder replaced by `variable`'s, and the cursor after it. */
 export function applyCompletion(
 	source: string,
-	completion: Completion,
+	completion: Completion<Variable>,
 	variable: Variable,
 ): { source: string; cursor: number } {
 	const placeholder = `{ ${variable.path} }`
