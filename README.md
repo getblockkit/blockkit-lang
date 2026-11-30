@@ -24,7 +24,7 @@ The package has no dependencies and never fetches anything: callers pass in the 
 ```bash
 npm install
 npm test
-npm run build
+npm run typecheck
 ```
 
 ## Installing
@@ -32,14 +32,14 @@ npm run build
 The package is installed from this repository, at a version tag:
 
 ```bash
-npm install github:getblockkit/blockkit-lang#v0.1.1
+npm install github:getblockkit/blockkit-lang#v0.2.0
 ```
 
-`dist` is committed, so installing needs no build step, registry or token.
+The package is its TypeScript source, with no build step: the backend's Wrangler and Vitest, the dashboard's Vite and both repos' `tsc` compile it with the rest of their code. So installing needs no build, registry or token, but it can only be used through a TypeScript-aware bundler, not from plain Node.
 
 ## Releasing
 
-Bump `version` in `package.json`, run `npm run build` and commit `dist` with it (CI fails if `dist` doesn't match the source), then tag and push it:
+Bump `version` in `package.json`, commit, then tag and push it:
 
 ```bash
 git tag v0.2.0

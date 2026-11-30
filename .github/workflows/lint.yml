@@ -31,10 +31,3 @@ jobs:
       - run: npm run typecheck
 
       - run: npm test
-
-      # Installs come straight from git tags without running scripts, so `dist` is committed and
-      # must match the source.
-      - name: Check dist is built
-        run: |
-          npm run build
-          test -z "$(git status --porcelain -- dist)"
