@@ -1,0 +1,38 @@
+{
+	"name": "@getblockkit/lang",
+	"version": "0.1.0",
+	"description": "BlockKit's command language: placeholders like { player.minecraft_name } in RCON commands, with a lexer for highlighting, checks, completions and rendering.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/getblockkit/blockkit-lang.git"
+	},
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com"
+	},
+	"license": "UNLICENSED",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"biome:format": "biome format --write",
+		"biome:lint": "biome check",
+		"biome:lint:fix": "biome check --write",
+		"build": "tsc -p tsconfig.build.json",
+		"prepare": "npm run build",
+		"test": "vitest run",
+		"typecheck": "tsc"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.6",
+		"typescript": "^6.0.3",
+		"vitest": "~5.0.3"
+	}
+}
