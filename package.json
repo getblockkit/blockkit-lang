@@ -1,6 +1,6 @@
 {
 	"name": "@getblockkit/lang",
-	"version": "0.6.0",
+	"version": "0.6.1",
 	"description": "BlockKit's command language: placeholders like { player.minecraft_name } in RCON commands, with a lexer for highlighting, checks, completions and rendering.",
 	"repository": {
 		"type": "git",
